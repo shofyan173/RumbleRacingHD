@@ -1,24 +1,25 @@
-# Rumble Racing HD
+# RumbleRacingHD — Underground Mayhem
 
-An original 3D arcade racing game for Android, inspired by classic stunt-focused arcade racers.
+An original Android arcade street-racing prototype combining neon-night tuner culture and car customization with stunt tracks and combat power-ups.
 
-## Planned features
-- Offline races against AI drivers
-- Online multiplayer (later milestone)
-- Arcade vehicle handling, drift and nitro
-- Stunt ramps, shortcuts and varied tracks
-- Car garage, upgrades and progression
-- Landscape mobile controls
+## First playable prototype in source
+- Procedurally generated neon downtown oval circuit and stunt ramps.
+- Player tuner car with on-screen steering, gas, brake and drift controls.
+- Chase camera, speed HUD and landscape orientation.
+- Four AI rival cars following the circuit.
+- Rocket, mine and EMP actions; nitro boost.
+- Scene and Android build settings are included; no paid assets are required for this prototype.
+
+## Planned milestones
+1. **Playable vertical slice:** validate controls and physics on devices; improve collision, race start/finish, and weapon balance.
+2. **Street world:** free-roam district, garage, visual/performance tuning and events.
+3. **Arcade expansion:** more stunt tracks, weapons, shortcuts and progression.
+4. **Online:** multiplayer after offline gameplay is stable.
 
 ## Engine
-- Unity 2022.3 LTS
-- Universal Render Pipeline (URP)
-- C#
-
-## Project status
-**Milestone 0 — foundation scaffold.** Gameplay systems are being added incrementally. This repository does not yet contain a playable APK.
+Unity 2022.3 LTS, URP, C#.
 
 ## Android build
-Open the project in Unity Hub using Unity 2022.3 LTS with Android Build Support (SDK, NDK and OpenJDK). Switch Build Settings to Android and build an APK.
+Open with Unity 2022.3 LTS and Android Build Support. Automated GitHub Actions builds require a valid Unity license in repository Actions secrets named `UNITY_LICENSE` (or a valid serial in `UNITY_SERIAL`). Run **Actions → Android APK Build → Run workflow**, then download the `RumbleRacingHD-Android-APK` artifact.
 
-For automated builds, add a valid Unity license as the GitHub Actions secret `UNITY_LICENSE`. Never commit license files or signing keys.
+**Build status:** source prototype and scene are committed; an APK has not yet been produced. The latest CI attempt stopped before Unity compilation because the repository has no Unity license secret configured. The game still needs device testing and polish; this is not a finished commercial release.
