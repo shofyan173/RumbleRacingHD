@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -19,6 +20,7 @@ public class RumbleRuntime : MonoBehaviour
     readonly List<Vector3> route = new List<Vector3>();
     readonly List<ArcadeVehicle> rivals = new List<ArcadeVehicle>();
     int weapon = 0;
+    bool setupError;
     string[] weaponNames = { "ROCKET", "MINE", "EMP" };
     float raceTime;
     int lap = 1;
@@ -28,11 +30,25 @@ public class RumbleRuntime : MonoBehaviour
     {
         Application.targetFrameRate = 60;
         Screen.orientation = ScreenOrientation.LandscapeLeft;
-        MakeMaterials();
-        BuildWorld();
-        BuildRoute();
-        BuildCars();
-        BuildCamera();
+        BuildCamera(); // Create a visible camera before any runtime setup can fail.
+        try
+        {
+            MakeMaterials();
+            BuildWorld();
+            BuildRoute();
+            BuildCars();
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("[RumbleRacingHD] Runtime scene setup failed: " + ex);
+            setupError = true;
+        }
+        if (cam != null)
+        {
+            cam.enabled = true;
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = new Color(0.015f, 0.025f, 0.06f, 1f);
+        }
     }
 
     void MakeMaterials()
@@ -44,7 +60,23 @@ public class RumbleRuntime : MonoBehaviour
         buildingMat = Mat(new Color(.045f,.055f,.09f));
         pickupMat = Mat(new Color(1f,.65f,.05f), .25f);
     }
-    Material Mat(Color c, float metallic=0f) { var m=new Material(Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard")); m.color=c; m.SetFloat("_Metallic",metallic); return m; }
+    Material Mat(Color c, float metallic = 0f)
+    {
+        // Android may strip shaders referenced only through Shader.Find.
+        Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+        if (shader == null) shader = Shader.Find("Universal Render Pipeline/Simple Lit");
+        if (shader == null) shader = Shader.Find("Standard");
+        if (shader == null) shader = Shader.Find("Unlit/Color");
+        if (shader == null)
+        {
+            Debug.LogError("[RumbleRacingHD] No compatible material shader was found.");
+            return null;
+        }
+        var material = new Material(shader);
+        material.color = c;
+        if (material.HasProperty("_Metallic")) material.SetFloat("_Metallic", metallic);
+        return material;
+    }
     GameObject Cube(string n, Vector3 p, Vector3 s, Material m, Transform parent=null)
     { var g=GameObject.CreatePrimitive(PrimitiveType.Cube); g.name=n; g.transform.SetParent(parent); g.transform.position=p; g.transform.localScale=s; if(m)g.GetComponent<Renderer>().material=m; return g; }
     void BuildWorld()
@@ -99,14 +131,55 @@ public class RumbleRuntime : MonoBehaviour
         var rb=root.AddComponent<Rigidbody>();rb.mass=1150;rb.drag=.12f;rb.angularDrag=2.5f;rb.centerOfMass=new Vector3(0,-.35f,0);rb.interpolation=RigidbodyInterpolation.Interpolate;rb.constraints=RigidbodyConstraints.FreezeRotationX|RigidbodyConstraints.FreezeRotationZ;
         var v=root.AddComponent<ArcadeVehicle>();v.Init(isPlayer,rb);return v;
     }
-    void BuildCamera(){cam=Camera.main;if(!cam){var g=new GameObject("Main Camera");cam=g.AddComponent<Camera>();g.tag="MainCamera";}cam.fieldOfView=68;cam.transform.position=player.transform.position+new Vector3(0,7,-12);}
-    void LateUpdate(){if(!player||!cam)return;Vector3 target=player.transform.position-player.transform.forward*10+Vector3.up*5.5f;cam.transform.position=Vector3.Lerp(cam.transform.position,target,Time.deltaTime*5f);cam.transform.rotation=Quaternion.Slerp(cam.transform.rotation,Quaternion.LookRotation(player.transform.position+player.transform.forward*5+Vector3.up*1.2f-cam.transform.position),Time.deltaTime*6f);}
+    void BuildCamera()
+    {
+        cam = Camera.main;
+        if (cam == null)
+        {
+            var cameraObject = new GameObject("Main Camera");
+            cameraObject.tag = "MainCamera";
+            cam = cameraObject.AddComponent<Camera>();
+        }
+        cam.enabled = true;
+        cam.fieldOfView = 68f;
+        cam.nearClipPlane = 0.1f;
+        cam.farClipPlane = 600f;
+        cam.clearFlags = CameraClearFlags.SolidColor;
+        cam.backgroundColor = new Color(0.015f, 0.025f, 0.06f, 1f);
+        cam.cullingMask = -1;
+        cam.transform.position = new Vector3(0f, 12f, -52f);
+        cam.transform.LookAt(Vector3.zero);
+        if (cam.GetComponent<AudioListener>() == null)
+            cam.gameObject.AddComponent<AudioListener>();
+    }
+
+    void LateUpdate()
+    {
+        if (cam == null) return;
+        if (player == null)
+        {
+            cam.transform.LookAt(Vector3.zero);
+            return;
+        }
+        Vector3 target = player.transform.position - player.transform.forward * 10f + Vector3.up * 5.5f;
+        cam.transform.position = Vector3.Lerp(cam.transform.position, target, Time.deltaTime * 5f);
+        Vector3 lookPoint = player.transform.position + player.transform.forward * 5f + Vector3.up * 1.2f;
+        cam.transform.rotation = Quaternion.Slerp(cam.transform.rotation,
+            Quaternion.LookRotation(lookPoint - cam.transform.position, Vector3.up), Time.deltaTime * 6f);
+    }
     void Update(){raceTime+=Time.deltaTime; if(player)player.Drive(Input.GetAxis("Vertical"),Input.GetAxis("Horizontal"),Input.GetKey(KeyCode.Space),Input.GetKey(KeyCode.LeftShift));}
     void OnGUI()
     {
         float w=Screen.width,h=Screen.height; GUI.skin.button.fontSize=Mathf.RoundToInt(h*.045f);GUI.skin.label.fontSize=Mathf.RoundToInt(h*.045f);
         GUI.color=new Color(.02f,.04f,.08f,.82f);GUI.Box(new Rect(12,12,250,92),"");GUI.color=Color.white;
-        GUI.Label(new Rect(25,18,230,34),"RUMBLE RACING HD");GUI.Label(new Rect(25,55,230,35),Mathf.RoundToInt(player?player.Speed*3.6f:0)+" KM/H");
+        GUI.Label(new Rect(25,18,230,34),"RUMBLE RACING HD");
+        GUI.Label(new Rect(25,55,230,35),Mathf.RoundToInt(player?player.Speed*3.6f:0)+" KM/H");
+        if (setupError)
+        {
+            GUI.color = Color.yellow;
+            GUI.Label(new Rect(w * 0.25f, h * 0.42f, w * 0.5f, 60f), "SCENE SETUP ERROR - CHECK PLAYER LOG");
+            GUI.color = Color.white;
+        }
         GUI.color=Color.cyan;GUI.Label(new Rect(w*.42f,15,w*.25f,36),"NIGHT CITY • LAP "+lap);GUI.color=Color.white;
         float bw=w*.13f,bh=h*.19f;
         bool left=GUI.RepeatButton(new Rect(20,h-bh-20,bw,bh),"◀");
