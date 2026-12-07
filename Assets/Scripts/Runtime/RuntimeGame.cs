@@ -87,7 +87,7 @@ public class RumbleRuntime : MonoBehaviour
     }
     void BuildCars()
     {
-        player=MakeCar("PLAYER",new Vector3(0,.8f,-radiusZ),playerPaint,true);
+        player=MakeCar("PLAYER",new Vector3(0,.8f,-radiusZ),playerPaint,true); player.transform.rotation=Quaternion.Euler(0,90,0);
         for(int i=0;i<4;i++){var r=MakeCar("RIVAL "+(i+1),route[(i*12+8)%route.Count]+Vector3.up*.8f,rivalPaint,false);r.SetRoute(route,(i*12+8)%route.Count);rivals.Add(r);}
     }
     ArcadeVehicle MakeCar(string n,Vector3 p,Material paint,bool isPlayer)
@@ -115,8 +115,7 @@ public class RumbleRuntime : MonoBehaviour
         bool brake=GUI.RepeatButton(new Rect(w-2*bw-35,h-bh-20,bw,bh),"BRAKE");
         bool drift=GUI.RepeatButton(new Rect(w-2*bw-35,h-2*bh-30,bw,bh*.72f),"DRIFT");
         if(player)player.Drive(gas?1:brake?-1:0,(right?1:0)-(left?1:0),drift,false);
-        if(GUI.Button(new Rect(w-bw-20,20,bw,55),"FIRE
-"+weaponNames[weapon])){FireWeapon();weapon=(weapon+1)%weaponNames.Length;}
+        if(GUI.Button(new Rect(w-bw-20,20,bw,55),"FIRE\\n"+weaponNames[weapon])){FireWeapon();weapon=(weapon+1)%weaponNames.Length;}
         if(GUI.Button(new Rect(w-2*bw-35,20,bw,55),"NITRO"))player.Boost();
         GUI.color=Color.yellow;GUI.Label(new Rect(w*.43f,h-48,250,35),"DRIFT • NITRO • COMBAT");GUI.color=Color.white;
     }
